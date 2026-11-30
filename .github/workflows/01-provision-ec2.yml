@@ -1,0 +1,194 @@
+name: 01 - Provision EC2
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Entorno a aprovisionar'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      python_version:
+        description: 'Versión de Python'
+        required: true
+        default: '3.12'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    name: Aprovisionar servidor (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: 1. Preparar clave SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/provision_key
+          chmod 600 ~/.ssh/provision_key
+
+      - name: 2. Instalar paquetes del sistema (Python, MySQL, Nginx, UFW)
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/provision_key -o StrictHostKeyChecking=no -o ConnectTimeout=20 "$EC2_USER@$EC2_HOST" bash -s <<'REMOTE'
+          set -e
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get -o DPkg::Lock::Timeout=120 update
+          sudo apt-get -o DPkg::Lock::Timeout=120 install -y \
+            python3 python3-venv python3-pip python3-dev build-essential \
+            mysql-server libmysqlclient-dev pkg-config nginx ufw git curl
+          sudo systemctl enable --now mysql nginx
+          REMOTE
+
+      - name: 3. Configurar base de datos y usuario en MySQL
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          ssh -i ~/.ssh/provision_key -o StrictHostKeyChecking=no "$EC2_USER@$EC2_HOST" \
+            MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
+            DB_NAME="$DB_NAME" \
+            DB_USER="$DB_USER" \
+            DB_PASSWORD="$DB_PASSWORD" \
+            bash -s <<'REMOTE'
+          set -e
+          if sudo mysql -u root -e "SELECT 1;" >/dev/null 2>&1; then
+            sudo mysql -u root <<SQL
+          ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_ROOT_PASSWORD}';
+          FLUSH PRIVILEGES;
+          SQL
+          fi
+
+          mysql -u root -p"${MYSQL_ROOT_PASSWORD}" <<SQL
+          CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+          ALTER USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+          GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
+          FLUSH PRIVILEGES;
+          SQL
+          REMOTE
+
+      - name: 4. Preparar /opt/flaskapp, entorno virtual y archivo .env
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          FLASK_SECRET_KEY: ${{ secrets.FLASK_SECRET_KEY }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          ssh -i ~/.ssh/provision_key -o StrictHostKeyChecking=no "$EC2_USER@$EC2_HOST" \
+            EC2_USER="$EC2_USER" \
+            DB_NAME="$DB_NAME" \
+            DB_USER="$DB_USER" \
+            DB_PASSWORD="$DB_PASSWORD" \
+            FLASK_SECRET_KEY="$FLASK_SECRET_KEY" \
+            ENVIRONMENT="$ENVIRONMENT" \
+            bash -s <<'REMOTE'
+          set -e
+          sudo mkdir -p /opt/flaskapp/{app,backups,logs}
+          sudo chown -R "$EC2_USER":"$EC2_USER" /opt/flaskapp
+
+          if [ ! -d /opt/flaskapp/venv ]; then
+            python3 -m venv /opt/flaskapp/venv
+          fi
+          /opt/flaskapp/venv/bin/pip install --upgrade pip wheel gunicorn flask pymysql
+
+          cat > /opt/flaskapp/.env <<ENVEOF
+          FLASK_APP=wsgi.py
+          FLASK_ENV=${ENVIRONMENT}
+          FLASK_DEBUG=0
+          FLASK_SECRET_KEY=${FLASK_SECRET_KEY}
+          SECRET_KEY=${FLASK_SECRET_KEY}
+          DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@127.0.0.1:3306/${DB_NAME}?charset=utf8mb4
+          ENVEOF
+          chmod 600 /opt/flaskapp/.env
+          REMOTE
+
+      - name: 5. Configurar servicio systemd, Nginx y firewall UFW
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/provision_key -o StrictHostKeyChecking=no "$EC2_USER@$EC2_HOST" \
+            EC2_USER="$EC2_USER" \
+            bash -s <<'REMOTE'
+          set -e
+          sudo tee /etc/systemd/system/flaskapp.service >/dev/null <<UNIT
+          [Unit]
+          Description=Gunicorn instance to serve flaskapp
+          After=network.target mysql.service
+
+          [Service]
+          User=${EC2_USER}
+          Group=www-data
+          WorkingDirectory=/opt/flaskapp/app
+          EnvironmentFile=/opt/flaskapp/.env
+          ExecStart=/opt/flaskapp/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 wsgi:app
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+
+          sudo systemctl daemon-reload
+          sudo systemctl enable flaskapp
+
+          sudo tee /etc/nginx/sites-available/flaskapp >/dev/null <<'NGINX'
+          server {
+              listen 80 default_server;
+              server_name _;
+
+              location / {
+                  proxy_pass http://127.0.0.1:8000;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+          }
+          NGINX
+
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo ln -sf /etc/nginx/sites-available/flaskapp /etc/nginx/sites-enabled/flaskapp
+          sudo nginx -t
+          sudo systemctl reload nginx
+
+          sudo ufw allow 22/tcp
+          sudo ufw allow 80/tcp
+          sudo ufw allow 443/tcp
+          sudo ufw --force enable
+          REMOTE
+
+      - name: 6. Verificar estado del servidor aprovisionado
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          ssh -i ~/.ssh/provision_key -o StrictHostKeyChecking=no "$EC2_USER@$EC2_HOST" \
+            DB_USER="$DB_USER" \
+            DB_PASSWORD="$DB_PASSWORD" \
+            bash -s <<'REMOTE'
+          set -e
+          systemctl is-active mysql
+          systemctl is-active nginx
+          sudo ufw status
+          ls -la /opt/flaskapp
+          mysql -u "${DB_USER}" -p"${DB_PASSWORD}" -h 127.0.0.1 -e "SHOW DATABASES;"
+          REMOTE
