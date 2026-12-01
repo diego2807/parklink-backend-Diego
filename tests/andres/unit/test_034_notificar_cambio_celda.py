@@ -22,7 +22,7 @@ def test_notificar_cambio_celda_emite_payload_esperado(mock_emit):
         marca="Toyota",
         modelo="Corolla",
         color_hex="#ff0000",
-        hora_ingreso="10:30 AM"
+        hora_ingreso="10:30 AM",
     )
 
     payload_esperado = {
@@ -38,7 +38,7 @@ def test_notificar_cambio_celda_emite_payload_esperado(mock_emit):
         "marca": "Toyota",
         "modelo": "Corolla",
         "colorHex": "#ff0000",
-        "horaIngreso": "10:30 AM"
+        "horaIngreso": "10:30 AM",
     }
 
     # ==========================================

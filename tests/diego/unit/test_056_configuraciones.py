@@ -6,14 +6,8 @@ import pytest
 def test_actualizar_horario_operativo_parqueadero(app_context):
     """Se pueden actualizar las horas de apertura y cierre."""
     # Arrange
-    config_simulada = {
-        "hora_apertura": "06:00",
-        "hora_cierre": "20:00"
-    }
-    nuevos_parametros = {
-        "hora_apertura": "05:00",
-        "hora_cierre": "22:00"
-    }
+    config_simulada = {"hora_apertura": "06:00", "hora_cierre": "20:00"}
+    nuevos_parametros = {"hora_apertura": "05:00", "hora_cierre": "22:00"}
 
     # Act
     config_simulada.update(nuevos_parametros)

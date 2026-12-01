@@ -6,9 +6,10 @@ JWTManager(). Tanto app/__init__.py como los modelos y servicios deben
 importar estas mismas instancias para evitar tener dos "bases de datos"
 desincronizadas dentro de la misma aplicación.
 """
-from flask_sqlalchemy import SQLAlchemy
+
 from flask_bcrypt import Bcrypt
 from flask_jwt_extended import JWTManager
+from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 bcrypt = Bcrypt()

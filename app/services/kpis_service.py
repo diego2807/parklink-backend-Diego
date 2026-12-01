@@ -3,12 +3,11 @@ ParkLink - Servicio para el cálculo de KPIs de ocupación del parqueadero.
 Capa de negocio (Service Layer).
 """
 
-from app.database.database import db
-from app.models.celda import Celda
-from app.models.vehiculo import Vehiculo
 from app.models.acceso import Acceso
 from app.models.alertas import Alerta
+from app.models.celda import Celda
 from app.models.configuracion import Configuracion
+from app.models.vehiculo import Vehiculo
 
 # Límites por defecto cuando todavía no existe fila en `configuraciones`.
 LIMITES_POR_DEFECTO = {
@@ -31,8 +30,14 @@ def _limites_configuracion():
 
     return {
         "admin": getattr(config, "celdas_admin", LIMITES_POR_DEFECTO["admin"]) or 0,
-        "operativas": getattr(config, "celdas_operativas", LIMITES_POR_DEFECTO["operativas"]) or 0,
-        "movilidad": getattr(config, "celdas_movilidad", LIMITES_POR_DEFECTO["movilidad"]) or 0,
+        "operativas": getattr(
+            config, "celdas_operativas", LIMITES_POR_DEFECTO["operativas"]
+        )
+        or 0,
+        "movilidad": getattr(
+            config, "celdas_movilidad", LIMITES_POR_DEFECTO["movilidad"]
+        )
+        or 0,
     }
 
 

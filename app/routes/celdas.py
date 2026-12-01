@@ -4,12 +4,13 @@ Blueprint: celdas_bp
 """
 
 from datetime import datetime
-from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import get_jwt_identity, jwt_required
+
+from app import socketio  # Instancia global de Flask-SocketIO
 from app.database.database import db
 from app.models.celda import Celda
-from app.models.usuario import Usuario
-from app import socketio  # Instancia global de Flask-SocketIO
 
 celdas_bp = Blueprint("celdas", __name__)
 
@@ -22,7 +23,9 @@ def notificar_cambio_celda(celda):
     try:
         estado_calculado = getattr(celda, "estado", None)
         if not estado_calculado:
-            estado_calculado = "ocupado" if getattr(celda, "ocupada", False) else "libre"
+            estado_calculado = (
+                "ocupado" if getattr(celda, "ocupada", False) else "libre"
+            )
 
         payload = {
             "id": celda.id,
@@ -37,12 +40,14 @@ def notificar_cambio_celda(celda):
             "marca": getattr(celda, "marca", None),
             "modelo": getattr(celda, "modelo", None),
             "colorHex": getattr(celda, "color_hex", "#2563eb"),
-            "horaIngreso": getattr(celda, "hora_ingreso", None)
+            "horaIngreso": getattr(celda, "hora_ingreso", None),
         }
-        
+
         # Emisión del evento 'celda_actualizada' a todos los sockets conectados
         socketio.emit("celda_actualizada", payload)
-        print(f"⚡ [WebSocket] Evento 'celda_actualizada' emitido para celda {payload['codigo']}")
+        print(
+            f"⚡ [WebSocket] Evento 'celda_actualizada' emitido para celda {payload['codigo']}"
+        )
     except Exception as err:
         print(f"⚠️ Error al emitir evento SocketIO: {str(err)}")
 
@@ -58,7 +63,10 @@ def obtener_mapa_celdas():
     try:
         datos_token = get_jwt_identity()
         if not datos_token:
-            return jsonify({"error": "No se pudo validar la identidad corporativa."}), 401
+            return (
+                jsonify({"error": "No se pudo validar la identidad corporativa."}),
+                401,
+            )
 
         # Filtrar opcionalmente por planta/sótano
         planta_param = request.args.get("planta", type=int)
@@ -74,34 +82,48 @@ def obtener_mapa_celdas():
             # Determinación flexible del estado dinámico (libre, ocupado, reservado)
             estado_calculado = getattr(c, "estado", None)
             if not estado_calculado:
-                estado_calculado = "ocupado" if getattr(c, "ocupada", False) else "libre"
+                estado_calculado = (
+                    "ocupado" if getattr(c, "ocupada", False) else "libre"
+                )
 
-            resultado.append({
-                "id": c.id,
-                "codigo": getattr(c, "codigo_celda", f"C-{c.id}"),
-                "puesto": getattr(c, "codigo_celda", f"C-{c.id}"),
-                "planta": getattr(c, "planta", 1),
-                "estado": estado_calculado,
-                "tipoVehiculo": getattr(c, "tipo_celda", "carro"),
-                "ocupada": getattr(c, "ocupada", estado_calculado == "ocupado"),
-                "placa": getattr(c, "placa", None),
-                "usuario": getattr(c, "usuario", None),
-                "marca": getattr(c, "marca", None),
-                "modelo": getattr(c, "modelo", None),
-                "colorHex": getattr(c, "color_hex", "#2563eb"),
-                "horaIngreso": getattr(c, "hora_ingreso", None)
-            })
+            resultado.append(
+                {
+                    "id": c.id,
+                    "codigo": getattr(c, "codigo_celda", f"C-{c.id}"),
+                    "puesto": getattr(c, "codigo_celda", f"C-{c.id}"),
+                    "planta": getattr(c, "planta", 1),
+                    "estado": estado_calculado,
+                    "tipoVehiculo": getattr(c, "tipo_celda", "carro"),
+                    "ocupada": getattr(c, "ocupada", estado_calculado == "ocupado"),
+                    "placa": getattr(c, "placa", None),
+                    "usuario": getattr(c, "usuario", None),
+                    "marca": getattr(c, "marca", None),
+                    "modelo": getattr(c, "modelo", None),
+                    "colorHex": getattr(c, "color_hex", "#2563eb"),
+                    "horaIngreso": getattr(c, "hora_ingreso", None),
+                }
+            )
 
-        return jsonify({
-            "status": "success",
-            "planta": planta_param if planta_param else "todas",
-            "total": len(resultado),
-            "data": resultado
-        }), 200
+        return (
+            jsonify(
+                {
+                    "status": "success",
+                    "planta": planta_param if planta_param else "todas",
+                    "total": len(resultado),
+                    "data": resultado,
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         print(f"❌ Error en GET /celdas: {str(e)}")
-        return jsonify({"error": f"Error interno al recuperar el mapa de celdas: {str(e)}"}), 500
+        return (
+            jsonify(
+                {"error": f"Error interno al recuperar el mapa de celdas: {str(e)}"}
+            ),
+            500,
+        )
 
 
 # ── 2. REGISTRAR INGRESO MANUAL A UNA CELDA (POST /celdas/<id>/ocupar) ──────
@@ -123,9 +145,18 @@ def ocupar_celda(celda_id):
         if not celda:
             return jsonify({"error": "La celda especificada no existe."}), 404
 
-        estado_actual = getattr(celda, "estado", "ocupado" if getattr(celda, "ocupada", False) else "libre")
+        estado_actual = getattr(
+            celda, "estado", "ocupado" if getattr(celda, "ocupada", False) else "libre"
+        )
         if estado_actual == "ocupado":
-            return jsonify({"error": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ya se encuentra ocupada."}), 400
+            return (
+                jsonify(
+                    {
+                        "error": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ya se encuentra ocupada."
+                    }
+                ),
+                400,
+            )
 
         hora_actual = datetime.now().strftime("%I:%M %p")
 
@@ -153,22 +184,30 @@ def ocupar_celda(celda_id):
         # ⚡ Emisión de evento WebSocket en tiempo real
         notificar_cambio_celda(celda)
 
-        return jsonify({
-            "status": "success",
-            "message": f"Vehículo {placa.upper()} asignado con éxito a la celda {getattr(celda, 'codigo_celda', celda_id)}.",
-            "celda": {
-                "id": celda.id,
-                "codigo": getattr(celda, "codigo_celda", f"C-{celda.id}"),
-                "estado": "ocupado",
-                "placa": getattr(celda, "placa", placa),
-                "horaIngreso": hora_actual
-            }
-        }), 200
+        return (
+            jsonify(
+                {
+                    "status": "success",
+                    "message": f"Vehículo {placa.upper()} asignado con éxito a la celda {getattr(celda, 'codigo_celda', celda_id)}.",
+                    "celda": {
+                        "id": celda.id,
+                        "codigo": getattr(celda, "codigo_celda", f"C-{celda.id}"),
+                        "estado": "ocupado",
+                        "placa": getattr(celda, "placa", placa),
+                        "horaIngreso": hora_actual,
+                    },
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()
         print(f"❌ Error en POST /celdas/{celda_id}/ocupar: {str(e)}")
-        return jsonify({"error": f"Error al registrar el ingreso en la celda: {str(e)}"}), 500
+        return (
+            jsonify({"error": f"Error al registrar el ingreso en la celda: {str(e)}"}),
+            500,
+        )
 
 
 # ── 3. LIBERAR CELDA / REGISTRAR SALIDA (POST /celdas/<id>/liberar) ────────
@@ -207,12 +246,17 @@ def liberar_celda(celda_id):
         # ⚡ Emisión de evento WebSocket en tiempo real
         notificar_cambio_celda(celda)
 
-        return jsonify({
-            "status": "success",
-            "message": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ha sido liberada correctamente.",
-            "celda_id": celda_id,
-            "nuevo_estado": "libre"
-        }), 200
+        return (
+            jsonify(
+                {
+                    "status": "success",
+                    "message": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ha sido liberada correctamente.",
+                    "celda_id": celda_id,
+                    "nuevo_estado": "libre",
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()
@@ -238,27 +282,37 @@ def toggle_reserva_celda(celda_id):
         if hasattr(celda, "estado"):
             celda.estado = nuevo_estado
         if hasattr(celda, "ocupada"):
-            celda.ocupada = (nuevo_estado == "reservado")
+            celda.ocupada = nuevo_estado == "reservado"
 
         if hasattr(celda, "hora_ingreso"):
-            celda.hora_ingreso = "Reserva Activa" if nuevo_estado == "reservado" else None
+            celda.hora_ingreso = (
+                "Reserva Activa" if nuevo_estado == "reservado" else None
+            )
 
         db.session.commit()
 
         # ⚡ Emisión de evento WebSocket en tiempo real
         notificar_cambio_celda(celda)
 
-        return jsonify({
-            "status": "success",
-            "message": f"Celda {getattr(celda, 'codigo_celda', celda_id)} marcada como {nuevo_estado}.",
-            "celda_id": celda_id,
-            "estado": nuevo_estado
-        }), 200
+        return (
+            jsonify(
+                {
+                    "status": "success",
+                    "message": f"Celda {getattr(celda, 'codigo_celda', celda_id)} marcada como {nuevo_estado}.",
+                    "celda_id": celda_id,
+                    "estado": nuevo_estado,
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()
         print(f"❌ Error en PATCH /celdas/{celda_id}/reserva: {str(e)}")
-        return jsonify({"error": f"Error al gestionar la reserva de la celda: {str(e)}"}), 500
+        return (
+            jsonify({"error": f"Error al gestionar la reserva de la celda: {str(e)}"}),
+            500,
+        )
 
 
 # ── 5. CAMBIAR ESTADO GENÉRICO (PUT /celdas/<id>/estado) ────────────────────
@@ -273,7 +327,10 @@ def cambiar_estado_celda(celda_id):
         nuevo_estado = data.get("ocupada")
 
         if nuevo_estado is None:
-            return jsonify({"error": "El campo 'ocupada' (booleano) es obligatorio."}), 400
+            return (
+                jsonify({"error": "El campo 'ocupada' (booleano) es obligatorio."}),
+                400,
+            )
 
         celda = Celda.query.get(celda_id)
         if not celda:
@@ -289,14 +346,19 @@ def cambiar_estado_celda(celda_id):
         notificar_cambio_celda(celda)
 
         accion = "ocupada" if celda.ocupada else "liberada"
-        return jsonify({
-            "message": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ha sido {accion} con éxito.",
-            "celda": {
-                "id": celda.id,
-                "codigo_celda": getattr(celda, "codigo_celda", f"C-{celda.id}"),
-                "ocupada": celda.ocupada
-            }
-        }), 200
+        return (
+            jsonify(
+                {
+                    "message": f"La celda {getattr(celda, 'codigo_celda', celda_id)} ha sido {accion} con éxito.",
+                    "celda": {
+                        "id": celda.id,
+                        "codigo_celda": getattr(celda, "codigo_celda", f"C-{celda.id}"),
+                        "ocupada": celda.ocupada,
+                    },
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()
@@ -325,12 +387,15 @@ def registrar_celda():
 
         existe = Celda.query.filter_by(codigo_celda=codigo_limpio).first()
         if existe:
-            return jsonify({"error": f"La celda {codigo_limpio} ya se encuentra registrada."}), 400
+            return (
+                jsonify(
+                    {"error": f"La celda {codigo_limpio} ya se encuentra registrada."}
+                ),
+                400,
+            )
 
         nueva_celda = Celda(
-            codigo_celda=codigo_limpio,
-            tipo_celda=tipo_limpio,
-            ocupada=False
+            codigo_celda=codigo_limpio, tipo_celda=tipo_limpio, ocupada=False
         )
 
         if hasattr(nueva_celda, "planta"):
@@ -344,14 +409,19 @@ def registrar_celda():
         # ⚡ Emisión de evento WebSocket en tiempo real
         notificar_cambio_celda(nueva_celda)
 
-        return jsonify({
-            "message": f"Celda {codigo_limpio} registrada con éxito.",
-            "celda": {
-                "id": nueva_celda.id,
-                "codigo_celda": nueva_celda.codigo_celda,
-                "tipo_celda": nueva_celda.tipo_celda
-            }
-        }), 201
+        return (
+            jsonify(
+                {
+                    "message": f"Celda {codigo_limpio} registrada con éxito.",
+                    "celda": {
+                        "id": nueva_celda.id,
+                        "codigo_celda": nueva_celda.codigo_celda,
+                        "tipo_celda": nueva_celda.tipo_celda,
+                    },
+                }
+            ),
+            201,
+        )
 
     except Exception as e:
         db.session.rollback()
@@ -378,7 +448,12 @@ def eliminar_celda(celda_id):
         # Emisión de eliminación mediante SocketIO
         socketio.emit("celda_eliminada", {"id": celda_id, "codigo": codigo})
 
-        return jsonify({"message": f"Celda {codigo} eliminada correctamente del sistema."}), 200
+        return (
+            jsonify(
+                {"message": f"Celda {codigo} eliminada correctamente del sistema."}
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()

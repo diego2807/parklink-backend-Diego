@@ -1,7 +1,9 @@
 # app/controllers/auth_controller.py
-from flask import request, jsonify
-from flask_jwt_extended import create_access_token
 from datetime import timedelta
+
+from flask import jsonify, request
+from flask_jwt_extended import create_access_token
+
 from app.services.auth_service import AuthService
 
 
@@ -10,6 +12,7 @@ class AuthController:
     Controlador encargado de gestionar las operaciones de autenticación pública
     y el ciclo de vida de las sesiones (Tokens JWT) en ParkLink.
     """
+
     @staticmethod
     def login():
         """
@@ -43,13 +46,18 @@ class AuthController:
         token = create_access_token(
             identity=str(usuario.id),
             additional_claims={"correo": usuario.correo, "rol": rol_valor},
-            expires_delta=timedelta(hours=8)
+            expires_delta=timedelta(hours=8),
         )
 
         # Respuesta estructurada limpia compatible con api_auth.jsx y Login.jsx
-        return jsonify({
-            "mensaje": "Autenticación exitosa.",
-            "access_token": token,
-            "token": token,
-            "usuario": usuario.to_dict()
-        }), 200
+        return (
+            jsonify(
+                {
+                    "mensaje": "Autenticación exitosa.",
+                    "access_token": token,
+                    "token": token,
+                    "usuario": usuario.to_dict(),
+                }
+            ),
+            200,
+        )

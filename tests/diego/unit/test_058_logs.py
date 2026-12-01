@@ -11,8 +11,9 @@ def test_registrar_log_auditoria_cambio_configuracion(app_context):
     accion = "CAMBIO_HORARIO_PERMITIDO"
     detalle = "Horario modificado de 06:00-20:00 a 05:00-22:00"
 
-    with patch("app.models.LogAuditoria") as mock_log_class, \
-         patch("app.database.database.db.session.add") as mock_add:
+    with patch("app.models.LogAuditoria") as mock_log_class, patch(
+        "app.database.database.db.session.add"
+    ) as mock_add:
 
         mock_log = MagicMock()
         mock_log.usuario_id = admin_id
@@ -21,10 +22,7 @@ def test_registrar_log_auditoria_cambio_configuracion(app_context):
 
         # Act
         nuevo_log = mock_log_class(
-            usuario_id=admin_id,
-            accion=accion,
-            detalle=detalle,
-            fecha=datetime.now()
+            usuario_id=admin_id, accion=accion, detalle=detalle, fecha=datetime.now()
         )
         mock_add(nuevo_log)
 

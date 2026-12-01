@@ -1,26 +1,23 @@
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from app.services.vigilante_service import (
     abrir_turno,
-    listar_turnos,
     cerrar_turno,
+    consultar_vehiculo,
+    crear_novedad,
+    historial_turno,
+    listar_novedades,
+    listar_turnos,
+    listar_visitantes,
     registrar_entrada,
     registrar_salida,
-    historial_turno,
-    vehiculos_activos,
-    resumen_turno,
     registrar_visitante,
-    listar_visitantes,
-    crear_novedad,
-    listar_novedades,
-    consultar_vehiculo
+    resumen_turno,
+    vehiculos_activos,
 )
 
-vigilante_bp = Blueprint(
-    "vigilante",
-    __name__
-)
+vigilante_bp = Blueprint("vigilante", __name__)
 
 
 @vigilante_bp.route("/apertura-turno", methods=["POST"])
@@ -31,9 +28,7 @@ def apertura_turno():
 
     resultado = abrir_turno(usuario_id)
 
-    return jsonify({
-        "mensaje": resultado
-    }), 201
+    return jsonify({"mensaje": resultado}), 201
 
 
 @vigilante_bp.route("/turnos", methods=["GET"])
@@ -52,13 +47,9 @@ def cierre_turno():
     resultado = cerrar_turno(usuario_id)
 
     if resultado is None:
-        return jsonify({
-            "error": "No existe un turno activo"
-        }), 404
+        return jsonify({"error": "No existe un turno activo"}), 404
 
-    return jsonify({
-        "mensaje": resultado
-    }), 200
+    return jsonify({"mensaje": resultado}), 200
 
 
 @vigilante_bp.route("/entrada", methods=["POST"])
@@ -108,6 +99,7 @@ def obtener_historial_turno():
 
     return jsonify(resultado), 200
 
+
 @vigilante_bp.route("/vehiculos-activos", methods=["GET"])
 @jwt_required()
 def obtener_vehiculos_activos():
@@ -121,6 +113,7 @@ def obtener_vehiculos_activos():
 
     return jsonify(resultado), 200
 
+
 @vigilante_bp.route("/resumen-turno", methods=["GET"])
 @jwt_required()
 def obtener_resumen_turno():
@@ -133,6 +126,7 @@ def obtener_resumen_turno():
         return jsonify(resultado), 404
 
     return jsonify(resultado), 200
+
 
 @vigilante_bp.route("/visitantes", methods=["POST"])
 @jwt_required()
@@ -153,6 +147,7 @@ def obtener_visitantes():
 
     return jsonify(resultado), 200
 
+
 @vigilante_bp.route("/novedades", methods=["POST"])
 @jwt_required()
 def registrar_novedad():
@@ -164,24 +159,19 @@ def registrar_novedad():
     descripcion = data.get("descripcion")
 
     if not descripcion:
-        return jsonify({
-            "error": "La descripción es obligatoria"
-        }), 400
+        return jsonify({"error": "La descripción es obligatoria"}), 400
 
-    resultado = crear_novedad(
-        usuario_id,
-        descripcion
-    )
+    resultado = crear_novedad(usuario_id, descripcion)
 
     return jsonify(resultado), 201
+
 
 @vigilante_bp.route("/novedades", methods=["GET"])
 @jwt_required()
 def obtener_novedades():
 
-    return jsonify(
-        listar_novedades()
-    ), 200
+    return jsonify(listar_novedades()), 200
+
 
 @vigilante_bp.route("/vehiculo/<placa>", methods=["GET"])
 @jwt_required()

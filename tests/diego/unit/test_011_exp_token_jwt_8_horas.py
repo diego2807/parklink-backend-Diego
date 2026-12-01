@@ -14,6 +14,6 @@ def test_config_token_jwt_expira_en_8_horas():
     tiempo_configurado = Config.JWT_ACCESS_TOKEN_EXPIRES
 
     # Assert
-    assert tiempo_configurado == tiempo_esperado, (
-        f"Se esperaba una expiración de {tiempo_esperado}, pero se obtuvo {tiempo_configurado}"
-    )
+    assert (
+        tiempo_configurado == tiempo_esperado
+    ), f"Se esperaba una expiración de {tiempo_esperado}, pero se obtuvo {tiempo_configurado}"

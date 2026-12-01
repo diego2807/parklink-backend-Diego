@@ -31,20 +31,32 @@ def exportar_reporte_historial():
 
             # Validación básica de formato
             if formato not in ["excel", "pdf"]:
-                return jsonify({
-                    "estado": "Error",
-                    "mensaje": "Formato no válido. Debe ser 'excel' o 'pdf'."
-                }), 400
+                return (
+                    jsonify(
+                        {
+                            "estado": "Error",
+                            "mensaje": "Formato no válido. Debe ser 'excel' o 'pdf'.",
+                        }
+                    ),
+                    400,
+                )
 
             # Pasa tanto el formato como el rango al controlador
-            return reportes_controller.generar_reporte_historial(formato=formato, rango=rango)
+            return reportes_controller.generar_reporte_historial(
+                formato=formato, rango=rango
+            )
 
         except Exception as e:
-            return jsonify({
-                "estado": "Error",
-                "mensaje": f"No se pudo procesar la solicitud de reporte en {formato.upper()}.",
-                "detalle": str(e)
-            }), 500
+            return (
+                jsonify(
+                    {
+                        "estado": "Error",
+                        "mensaje": f"No se pudo procesar la solicitud de reporte en {formato.upper()}.",
+                        "detalle": str(e),
+                    }
+                ),
+                500,
+            )
 
     return procesar_descarga()
 
@@ -60,13 +72,20 @@ def descargar_excel_historial():
     def ejecutar():
         try:
             rango = request.args.get("rango", "semana").lower()
-            return reportes_controller.generar_reporte_historial(formato="excel", rango=rango)
+            return reportes_controller.generar_reporte_historial(
+                formato="excel", rango=rango
+            )
         except Exception as e:
-            return jsonify({
-                "estado": "Error",
-                "mensaje": "No se pudo procesar la solicitud de reporte en Excel.",
-                "detalle": str(e)
-            }), 500
+            return (
+                jsonify(
+                    {
+                        "estado": "Error",
+                        "mensaje": "No se pudo procesar la solicitud de reporte en Excel.",
+                        "detalle": str(e),
+                    }
+                ),
+                500,
+            )
 
     return ejecutar()
 
@@ -81,12 +100,19 @@ def descargar_pdf_historial():
     def ejecutar():
         try:
             rango = request.args.get("rango", "semana").lower()
-            return reportes_controller.generar_reporte_historial(formato="pdf", rango=rango)
+            return reportes_controller.generar_reporte_historial(
+                formato="pdf", rango=rango
+            )
         except Exception as e:
-            return jsonify({
-                "estado": "Error",
-                "mensaje": "No se pudo procesar la solicitud de reporte en PDF.",
-                "detalle": str(e)
-            }), 500
+            return (
+                jsonify(
+                    {
+                        "estado": "Error",
+                        "mensaje": "No se pudo procesar la solicitud de reporte en PDF.",
+                        "detalle": str(e),
+                    }
+                ),
+                500,
+            )
 
     return ejecutar()

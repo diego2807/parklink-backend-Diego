@@ -4,10 +4,11 @@ Capa de negocio (Service Layer).
 """
 
 from datetime import datetime, time, timedelta
+
 from app.database.database import db
+from app.models.celda import Celda
 from app.models.reserva import Reserva
 from app.models.vehiculo import Vehiculo
-from app.models.celda import Celda
 
 
 def crear_reserva(usuario_id, data):
@@ -18,7 +19,9 @@ def crear_reserva(usuario_id, data):
         vehiculo_id = data.get("vehiculo_id")
         fecha = data.get("fecha")
         hora = data.get("hora")
-        celda_id = data.get("celda_id")  # Opcional: ID o código de la celda elegida en el mapa
+        celda_id = data.get(
+            "celda_id"
+        )  # Opcional: ID o código de la celda elegida en el mapa
 
         if not vehiculo_id or not fecha or not hora:
             return {"error": "Los campos vehículo, fecha y hora son obligatorios."}
@@ -27,8 +30,7 @@ def crear_reserva(usuario_id, data):
         # 1. Validar vehículo
         # ==========================
         vehiculo = Vehiculo.query.filter_by(
-            id=vehiculo_id,
-            usuario_id=int(usuario_id)
+            id=vehiculo_id, usuario_id=int(usuario_id)
         ).first()
 
         if not vehiculo:
@@ -48,7 +50,9 @@ def crear_reserva(usuario_id, data):
             return {"error": "No puedes reservar en fechas pasadas."}
 
         if fecha_reserva > hoy + timedelta(days=7):
-            return {"error": "Solo puedes reservar con un máximo de 7 días de anticipación."}
+            return {
+                "error": "Solo puedes reservar con un máximo de 7 días de anticipación."
+            }
 
         # ==========================
         # 3. Validar formato de hora y horario laboral
@@ -59,22 +63,22 @@ def crear_reserva(usuario_id, data):
             return {"error": "Formato de hora inválido. Use HH:MM."}
 
         if hora_reserva < time(6) or hora_reserva > time(20):
-            return {"error": "Las reservas solo están disponibles entre las 06:00 y las 20:00."}
+            return {
+                "error": "Las reservas solo están disponibles entre las 06:00 y las 20:00."
+            }
 
         # ==========================
         # 4. Validar reservas pendientes existentes
         # ==========================
         reserva_existente = Reserva.query.filter_by(
-            usuario_id=int(usuario_id),
-            estado="Pendiente"
+            usuario_id=int(usuario_id), estado="Pendiente"
         ).first()
 
         if reserva_existente:
             return {"error": "Ya tienes una reserva activa o pendiente en el sistema."}
 
         vehiculo_reservado = Reserva.query.filter_by(
-            vehiculo_id=vehiculo.id,
-            estado="Pendiente"
+            vehiculo_id=vehiculo.id, estado="Pendiente"
         ).first()
 
         if vehiculo_reservado:
@@ -93,17 +97,22 @@ def crear_reserva(usuario_id, data):
                 return {"error": "La celda seleccionada no existe."}
 
             # Validar si la celda está libre o si ya tiene una reserva pendiente a esa fecha/hora
-            if getattr(celda_obj, "ocupada", False) or getattr(celda_obj, "estado", "") == "ocupado":
-                return {"error": f"La celda {celda_obj.codigo_celda} está actualmente ocupada."}
+            if (
+                getattr(celda_obj, "ocupada", False)
+                or getattr(celda_obj, "estado", "") == "ocupado"
+            ):
+                return {
+                    "error": f"La celda {celda_obj.codigo_celda} está actualmente ocupada."
+                }
 
             reserva_celda_solape = Reserva.query.filter_by(
-                celda_id=celda_obj.id,
-                fecha=fecha_reserva,
-                estado="Pendiente"
+                celda_id=celda_obj.id, fecha=fecha_reserva, estado="Pendiente"
             ).first()
 
             if reserva_celda_solape:
-                return {"error": f"La celda {celda_obj.codigo_celda} ya está reservada para la fecha seleccionada."}
+                return {
+                    "error": f"La celda {celda_obj.codigo_celda} ya está reservada para la fecha seleccionada."
+                }
 
         # ==========================
         # 6. Crear y Persistir Reserva
@@ -113,7 +122,7 @@ def crear_reserva(usuario_id, data):
             vehiculo_id=vehiculo.id,
             fecha=fecha_reserva,
             hora=hora_reserva,
-            estado="Pendiente"
+            estado="Pendiente",
         )
 
         if celda_obj:
@@ -134,9 +143,11 @@ def crear_reserva(usuario_id, data):
                 "placa": vehiculo.placa,
                 "fecha": fecha_reserva.strftime("%Y-%m-%d"),
                 "hora": hora_reserva.strftime("%H:%M"),
-                "celda": celda_obj.codigo_celda if celda_obj else "Asignación Automática",
-                "estado": nueva_reserva.estado
-            }
+                "celda": (
+                    celda_obj.codigo_celda if celda_obj else "Asignación Automática"
+                ),
+                "estado": nueva_reserva.estado,
+            },
         }
 
     except Exception as e:
@@ -150,28 +161,37 @@ def obtener_mis_reservas(usuario_id):
     Obtiene el historial de reservas de un usuario específico.
     """
     try:
-        reservas = Reserva.query.filter_by(
-            usuario_id=int(usuario_id)
-        ).order_by(
-            Reserva.fecha.desc(),
-            Reserva.hora.desc()
-        ).all()
+        reservas = (
+            Reserva.query.filter_by(usuario_id=int(usuario_id))
+            .order_by(Reserva.fecha.desc(), Reserva.hora.desc())
+            .all()
+        )
 
         resultado = []
 
         for r in reservas:
             vehiculo = Vehiculo.query.get(r.vehiculo_id)
-            celda = Celda.query.get(r.celda_id) if hasattr(r, "celda_id") and r.celda_id else None
+            celda = (
+                Celda.query.get(r.celda_id)
+                if hasattr(r, "celda_id") and r.celda_id
+                else None
+            )
 
-            resultado.append({
-                "id": r.id,
-                "placa": vehiculo.placa if vehiculo else "N/A",
-                "vehiculo_info": f"{getattr(vehiculo, 'marca', '')} {getattr(vehiculo, 'modelo', '')}".strip() if vehiculo else "N/A",
-                "celda": celda.codigo_celda if celda else "Sin asignar",
-                "fecha": r.fecha.strftime("%Y-%m-%d") if r.fecha else "N/A",
-                "hora": r.hora.strftime("%H:%M") if r.hora else "N/A",
-                "estado": getattr(r, "estado", "Pendiente")
-            })
+            resultado.append(
+                {
+                    "id": r.id,
+                    "placa": vehiculo.placa if vehiculo else "N/A",
+                    "vehiculo_info": (
+                        f"{getattr(vehiculo, 'marca', '')} {getattr(vehiculo, 'modelo', '')}".strip()
+                        if vehiculo
+                        else "N/A"
+                    ),
+                    "celda": celda.codigo_celda if celda else "Sin asignar",
+                    "fecha": r.fecha.strftime("%Y-%m-%d") if r.fecha else "N/A",
+                    "hora": r.hora.strftime("%H:%M") if r.hora else "N/A",
+                    "estado": getattr(r, "estado", "Pendiente"),
+                }
+            )
 
         return resultado
 
@@ -186,15 +206,16 @@ def cancelar_reserva(usuario_id, reserva_id):
     """
     try:
         reserva = Reserva.query.filter_by(
-            id=reserva_id,
-            usuario_id=int(usuario_id)
+            id=reserva_id, usuario_id=int(usuario_id)
         ).first()
 
         if not reserva:
             return {"error": "Reserva no encontrada."}
 
         if reserva.estado != "Pendiente":
-            return {"error": f"No se puede cancelar una reserva con estado '{reserva.estado}'."}
+            return {
+                "error": f"No se puede cancelar una reserva con estado '{reserva.estado}'."
+            }
 
         reserva.estado = "Cancelada"
 
@@ -222,22 +243,30 @@ def listar_todas_las_reservas_admin():
     Retorna el listado completo de reservas para el mapa de control y administradores.
     """
     try:
-        reservas = Reserva.query.order_by(Reserva.fecha.desc(), Reserva.hora.desc()).all()
+        reservas = Reserva.query.order_by(
+            Reserva.fecha.desc(), Reserva.hora.desc()
+        ).all()
         resultado = []
 
         for r in reservas:
             vehiculo = Vehiculo.query.get(r.vehiculo_id)
-            celda = Celda.query.get(r.celda_id) if hasattr(r, "celda_id") and r.celda_id else None
+            celda = (
+                Celda.query.get(r.celda_id)
+                if hasattr(r, "celda_id") and r.celda_id
+                else None
+            )
 
-            resultado.append({
-                "id": r.id,
-                "usuario_id": r.usuario_id,
-                "placa": vehiculo.placa if vehiculo else "N/A",
-                "celda_codigo": celda.codigo_celda if celda else "N/A",
-                "fecha": r.fecha.strftime("%Y-%m-%d") if r.fecha else "N/A",
-                "hora": r.hora.strftime("%H:%M") if r.hora else "N/A",
-                "estado": r.estado
-            })
+            resultado.append(
+                {
+                    "id": r.id,
+                    "usuario_id": r.usuario_id,
+                    "placa": vehiculo.placa if vehiculo else "N/A",
+                    "celda_codigo": celda.codigo_celda if celda else "N/A",
+                    "fecha": r.fecha.strftime("%Y-%m-%d") if r.fecha else "N/A",
+                    "hora": r.hora.strftime("%H:%M") if r.hora else "N/A",
+                    "estado": r.estado,
+                }
+            )
 
         return resultado
 

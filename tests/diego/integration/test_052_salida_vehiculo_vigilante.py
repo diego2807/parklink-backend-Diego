@@ -40,16 +40,18 @@ def test_segunda_salida_es_rechazada_sin_alterar_estado(
         db_session.add_all([vehiculo, turno, celda])
         db_session.flush()
 
-        db_session.add(Acceso(
-            placa=vehiculo.placa,
-            vehiculo_id=vehiculo.id,
-            tipo_movimiento="Entrada",
-            tipo_vehiculo=vehiculo.tipo_vehiculo,
-            tipo_usuario="Funcionario",
-            celda_id=celda.id,
-            celda_asignada=celda.codigo_celda,
-            turno_id=turno.id,
-        ))
+        db_session.add(
+            Acceso(
+                placa=vehiculo.placa,
+                vehiculo_id=vehiculo.id,
+                tipo_movimiento="Entrada",
+                tipo_vehiculo=vehiculo.tipo_vehiculo,
+                tipo_usuario="Funcionario",
+                celda_id=celda.id,
+                celda_asignada=celda.codigo_celda,
+                turno_id=turno.id,
+            )
+        )
         db_session.commit()
 
         vigilante_id = vigilante.id
@@ -74,7 +76,9 @@ def test_segunda_salida_es_rechazada_sin_alterar_estado(
     # Assert
     assert primera_respuesta.status_code == 201
     assert segunda_respuesta.status_code == 400
-    assert segunda_respuesta.get_json()["error"] == "El vehículo ya salió del parqueadero"
+    assert (
+        segunda_respuesta.get_json()["error"] == "El vehículo ya salió del parqueadero"
+    )
     assert db_session.query(Acceso).filter_by(vehiculo_id=vehiculo_id).count() == 2
     turno_actualizado = db_session.query(Turno).filter_by(usuario_id=vigilante_id).one()
     assert turno_actualizado.total_salidas == 1

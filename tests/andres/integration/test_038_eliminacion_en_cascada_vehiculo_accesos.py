@@ -1,10 +1,11 @@
 from app.database.database import db
+from app.models.acceso import Acceso
 from app.models.usuario import Usuario
 from app.models.vehiculo import Vehiculo
-from app.models.acceso import Acceso
+
 
 def test_eliminacion_en_cascada_vehiculo_accesos(app_con_contexto_de_prueba):
-    
+
     # ==========================================
     # 1. ARRANGE (Preparar el escenario y datos)
     # ==========================================
@@ -12,7 +13,7 @@ def test_eliminacion_en_cascada_vehiculo_accesos(app_con_contexto_de_prueba):
     usuario = Usuario(
         nombre_completo="Carlos Gómez",
         correo="carlos@empresa.com",
-        password_hash="hash_de_prueba_123"
+        password_hash="hash_de_prueba_123",
     )
     db.session.add(usuario)
     db.session.commit()
@@ -22,7 +23,7 @@ def test_eliminacion_en_cascada_vehiculo_accesos(app_con_contexto_de_prueba):
         placa="KTM-123",
         usuario_id=usuario.id,
         tipo_vehiculo="Motocicleta",
-        area="Operaciones"
+        area="Operaciones",
     )
     db.session.add(vehiculo)
     db.session.commit()
@@ -32,13 +33,13 @@ def test_eliminacion_en_cascada_vehiculo_accesos(app_con_contexto_de_prueba):
         placa=vehiculo.placa,
         vehiculo_id=vehiculo.id,
         tipo_movimiento="Entrada",
-        tipo_vehiculo=vehiculo.tipo_vehiculo
+        tipo_vehiculo=vehiculo.tipo_vehiculo,
     )
     acceso_salida = Acceso(
         placa=vehiculo.placa,
         vehiculo_id=vehiculo.id,
         tipo_movimiento="Salida",
-        tipo_vehiculo=vehiculo.tipo_vehiculo
+        tipo_vehiculo=vehiculo.tipo_vehiculo,
     )
     db.session.add_all([acceso_entrada, acceso_salida])
     db.session.commit()

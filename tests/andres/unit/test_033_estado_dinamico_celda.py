@@ -12,7 +12,7 @@ from app.routes.celdas import notificar_cambio_celda
         ("libre", False),
         ("ocupado", True),
         ("reservado", False),
-    ]
+    ],
 )
 def test_estado_explicito_es_consistente_con_ocupada(estado, ocupada):
 
@@ -25,7 +25,7 @@ def test_estado_explicito_es_consistente_con_ocupada(estado, ocupada):
         tipo_celda="carro",
         planta=1,
         estado=estado,
-        ocupada=ocupada
+        ocupada=ocupada,
     )
 
     # ==========================================
@@ -53,20 +53,18 @@ def test_estado_explicito_es_consistente_con_ocupada(estado, ocupada):
     [
         (False, "libre"),
         (True, "ocupado"),
-    ]
+    ],
 )
-def test_estado_dinamico_se_deriva_de_ocupada_si_estado_es_nulo(ocupada, estado_esperado):
+def test_estado_dinamico_se_deriva_de_ocupada_si_estado_es_nulo(
+    ocupada, estado_esperado
+):
 
     # ==========================================
     # 1. ARRANGE (Preparar el escenario)
     # ==========================================
     # Celda sin estado explícito: el estado debe calcularse desde el booleano 'ocupada'
     celda = Celda(
-        id=2,
-        codigo_celda="B-02",
-        tipo_celda="carro",
-        planta=2,
-        ocupada=ocupada
+        id=2, codigo_celda="B-02", tipo_celda="carro", planta=2, ocupada=ocupada
     )
     celda.estado = None
 

@@ -1,5 +1,7 @@
 from datetime import datetime
+
 from app.database.database import db
+
 
 class Reserva(db.Model):
 
@@ -7,45 +9,21 @@ class Reserva(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
-    usuario_id = db.Column(
-        db.Integer,
-        db.ForeignKey("usuarios.id"),
-        nullable=False
-    )
+    usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id"), nullable=False)
 
-    vehiculo_id = db.Column(
-        db.Integer,
-        db.ForeignKey("vehiculos.id"),
-        nullable=False
-    )
+    vehiculo_id = db.Column(db.Integer, db.ForeignKey("vehiculos.id"), nullable=False)
 
     # Celda elegida por el usuario en el mapa. Es opcional: si no se elige
     # ninguna, la reserva se queda con "Asignación Automática".
-    celda_id = db.Column(
-        db.Integer,
-        db.ForeignKey("celdas.id"),
-        nullable=True
-    )
+    celda_id = db.Column(db.Integer, db.ForeignKey("celdas.id"), nullable=True)
 
-    fecha = db.Column(
-        db.Date,
-        nullable=False
-    )
+    fecha = db.Column(db.Date, nullable=False)
 
-    hora = db.Column(
-        db.Time,
-        nullable=False
-    )
+    hora = db.Column(db.Time, nullable=False)
 
-    estado = db.Column(
-        db.String(20),
-        default="Pendiente"
-    )
+    estado = db.Column(db.String(20), default="Pendiente")
 
-    fecha_creacion = db.Column(
-        db.DateTime,
-        default=datetime.utcnow
-    )
+    fecha_creacion = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
         return f"<Reserva {self.id}>"

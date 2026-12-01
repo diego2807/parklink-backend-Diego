@@ -1,11 +1,15 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from app.services.vehiculo_service import VehiculoService
 
-@patch('app.services.vehiculo_service.Vehiculo.query')
-@patch('app.services.vehiculo_service.Usuario.query')
-@patch('app.services.vehiculo_service.db.session')
-def test_normalizacion_y_vinculacion_de_placa(mock_db_session, mock_usuario_query, mock_vehiculo_query):
-    
+
+@patch("app.services.vehiculo_service.Vehiculo.query")
+@patch("app.services.vehiculo_service.Usuario.query")
+@patch("app.services.vehiculo_service.db.session")
+def test_normalizacion_y_vinculacion_de_placa(
+    mock_db_session, mock_usuario_query, mock_vehiculo_query
+):
+
     # ==========================================
     # 1. ARRANGE (Preparar / Configurar el escenario)
     # ==========================================
@@ -21,9 +25,9 @@ def test_normalizacion_y_vinculacion_de_placa(mock_db_session, mock_usuario_quer
     # Datos de entrada "sucios" (con espacios y minúsculas que debemos limpiar)
     datos_entrada = {
         "documento_identidad": "12345678",
-        "placa": "   abc-123   ", 
+        "placa": "   abc-123   ",
         "tipo_vehiculo": "Automóvil",
-        "area": "Administración"
+        "area": "Administración",
     }
 
     # ==========================================

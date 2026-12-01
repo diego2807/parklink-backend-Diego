@@ -1,11 +1,14 @@
 from datetime import date, timedelta
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from app.services.reserva_service import crear_reserva
 
 
 @patch("app.services.reserva_service.Vehiculo.query")
-def test_crear_reserva_falla_si_fecha_es_pasada(mock_vehiculo_query, app_con_contexto_de_prueba):
-    
+def test_crear_reserva_falla_si_fecha_es_pasada(
+    mock_vehiculo_query, app_con_contexto_de_prueba
+):
+
     # ==========================================
     # 1. ARRANGE (Preparar el escenario)
     # ==========================================
@@ -18,11 +21,7 @@ def test_crear_reserva_falla_si_fecha_es_pasada(mock_vehiculo_query, app_con_con
     # B. Generar una fecha dinámica de ayer (YYYY-MM-DD) para asegurar que sea pasada
     fecha_ayer = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
 
-    datos_reserva = {
-        "vehiculo_id": 5,
-        "fecha": fecha_ayer,
-        "hora": "10:00"
-    }
+    datos_reserva = {"vehiculo_id": 5, "fecha": fecha_ayer, "hora": "10:00"}
 
     # ==========================================
     # 2. ACT (Ejecutar la función del servicio)

@@ -7,6 +7,7 @@ gunicorn (ver Dockerfile / docker-compose.yml) sobre wsgi.py.
 
     python run.py
 """
+
 import os
 
 from app import create_app, socketio

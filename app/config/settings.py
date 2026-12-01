@@ -47,9 +47,9 @@ def normalizar_database_url(url):
 
     # El driver debe ser PyMySQL (el que está en requirements.txt).
     if url.startswith("mysql://"):
-        url = "mysql+pymysql://" + url[len("mysql://"):]
+        url = "mysql+pymysql://" + url[len("mysql://") :]
     elif url.startswith("mysql+mysqldb://"):
-        url = "mysql+pymysql://" + url[len("mysql+mysqldb://"):]
+        url = "mysql+pymysql://" + url[len("mysql+mysqldb://") :]
 
     partes = urlsplit(url)
     if not partes.scheme.startswith("mysql"):
@@ -59,7 +59,9 @@ def normalizar_database_url(url):
     usuario = partes.username
     contrasena = partes.password
     if usuario is not None and contrasena is not None:
-        netloc = f"{quote(unquote(usuario), safe='')}:{quote(unquote(contrasena), safe='')}"
+        netloc = (
+            f"{quote(unquote(usuario), safe='')}:{quote(unquote(contrasena), safe='')}"
+        )
         if partes.hostname:
             netloc += f"@{partes.hostname}"
             if partes.port:
@@ -67,17 +69,30 @@ def normalizar_database_url(url):
         partes = partes._replace(netloc=netloc)
 
     # Parámetros de conexión compatibles con PyMySQL.
-    parametros = [(clave, valor) for clave, valor in parse_qsl(partes.query, keep_blank_values=True)]
-    parametros = [(clave, valor) for clave, valor in parametros if clave not in {"ssl-mode", "charset"}]
+    parametros = [
+        (clave, valor)
+        for clave, valor in parse_qsl(partes.query, keep_blank_values=True)
+    ]
+    parametros = [
+        (clave, valor)
+        for clave, valor in parametros
+        if clave not in {"ssl-mode", "charset"}
+    ]
     parametros.append(("charset", "utf8mb4"))
 
-    return partes._replace(query="&".join(f"{clave}={valor}" for clave, valor in parametros)).geturl()
+    return partes._replace(
+        query="&".join(f"{clave}={valor}" for clave, valor in parametros)
+    ).geturl()
 
 
 class Config:
     # ── Claves secretas ───────────────────────────────────────────────────────
-    SECRET_KEY = _texto_entorno("SECRET_KEY", "parklink_secret_key_cambia_esto_en_produccion")
-    JWT_SECRET_KEY = _texto_entorno("JWT_SECRET_KEY", "parklink_jwt_key_cambia_esto_en_produccion")
+    SECRET_KEY = _texto_entorno(
+        "SECRET_KEY", "parklink_secret_key_cambia_esto_en_produccion"
+    )
+    JWT_SECRET_KEY = _texto_entorno(
+        "JWT_SECRET_KEY", "parklink_jwt_key_cambia_esto_en_produccion"
+    )
 
     # Tiempo de vida del token JWT (8 horas de sesión de trabajo)
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=8)
@@ -103,10 +118,12 @@ class Config:
     ]
 
     # ── Conexión MySQL / XAMPP ────────────────────────────────────────────────
-    MYSQL_USER     = _texto_entorno("MYSQL_USER",     "root")
-    MYSQL_PASSWORD = _texto_entorno("MYSQL_PASSWORD", "")        # Sin contraseña en XAMPP por defecto
-    MYSQL_HOST     = _texto_entorno("MYSQL_HOST",     "localhost")
-    MYSQL_PORT     = _texto_entorno("MYSQL_PORT",     "3306")
+    MYSQL_USER = _texto_entorno("MYSQL_USER", "root")
+    MYSQL_PASSWORD = _texto_entorno(
+        "MYSQL_PASSWORD", ""
+    )  # Sin contraseña en XAMPP por defecto
+    MYSQL_HOST = _texto_entorno("MYSQL_HOST", "localhost")
+    MYSQL_PORT = _texto_entorno("MYSQL_PORT", "3306")
     MYSQL_DATABASE = _texto_entorno("MYSQL_DATABASE", "parklink")
 
     # URI de SQLAlchemy con el driver PyMySQL.
@@ -115,35 +132,45 @@ class Config:
     #   2. Variables MYSQL_* por separado (desarrollo local con XAMPP).
     DATABASE_URL = _texto_entorno("DATABASE_URL")
 
-    SQLALCHEMY_DATABASE_URI = normalizar_database_url(DATABASE_URL) if DATABASE_URL else (
-        f"mysql+pymysql://{quote(MYSQL_USER, safe='')}:{quote(MYSQL_PASSWORD, safe='')}"
-        f"@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
-        "?charset=utf8mb4"
+    SQLALCHEMY_DATABASE_URI = (
+        normalizar_database_url(DATABASE_URL)
+        if DATABASE_URL
+        else (
+            f"mysql+pymysql://{quote(MYSQL_USER, safe='')}:{quote(MYSQL_PASSWORD, safe='')}"
+            f"@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
+            "?charset=utf8mb4"
+        )
     )
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ── Opciones del pool de conexiones ──────────────────────────────────────
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-        "pool_recycle": 1800,
-        "pool_size": 5,
-        "max_overflow": 10,
-        "connect_args": {
-            "connect_timeout": 10,
-        },
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {}
+        if SQLALCHEMY_DATABASE_URI.startswith("sqlite")
+        else {
+            "pool_pre_ping": True,
+            "pool_recycle": 1800,
+            "pool_size": 5,
+            "max_overflow": 10,
+            "connect_args": {
+                "connect_timeout": 10,
+            },
+        }
+    )
 
     # ── Configuración para Flask-Mailman (Servicio de Mensajería) ──────────────
-    MAIL_SERVER   = _texto_entorno("MAIL_SERVER",   "smtp.gmail.com")
-    MAIL_PORT     = int(_texto_entorno("MAIL_PORT", "465"))
-    MAIL_USE_TLS  = False  # 💥 Lo dejamos quemado en False para que no choque nunca
-    MAIL_USE_SSL  = True   # 💥 Forzamos que use SSL para el puerto 465
+    MAIL_SERVER = _texto_entorno("MAIL_SERVER", "smtp.gmail.com")
+    MAIL_PORT = int(_texto_entorno("MAIL_PORT", "465"))
+    MAIL_USE_TLS = False  # 💥 Lo dejamos quemado en False para que no choque nunca
+    MAIL_USE_SSL = True  # 💥 Forzamos que use SSL para el puerto 465
     MAIL_USERNAME = _texto_entorno("MAIL_USERNAME")
     MAIL_PASSWORD = _texto_entorno("MAIL_PASSWORD")
 
     # ── Configuración de roles por correo ────────────────────────────────────
-    EMAIL_VIGILANTE_DOMINIO = _texto_entorno("EMAIL_VIGILANTE_DOMINIO", "guardia1@gmail.com")
+    EMAIL_VIGILANTE_DOMINIO = _texto_entorno(
+        "EMAIL_VIGILANTE_DOMINIO", "guardia1@gmail.com"
+    )
 
     EMAIL_ADMIN_EXACTOS = [
         correo.strip().lower()

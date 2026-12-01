@@ -4,23 +4,21 @@ from app.database.database import db
 from app.models.configuracion import Configuracion
 
 
-def test_validar_cupo_rechaza_perfil_no_valido(client_de_diego, headers_admin, test_database):
+def test_validar_cupo_rechaza_perfil_no_valido(
+    client_de_diego, headers_admin, test_database
+):
     """Un `tipo_usuario` desconocido responde 400 con el motivo del perfil."""
     # Arrange
     db.session.add(Configuracion())
     db.session.commit()
 
-    payload_validacion = {
-        "placa": "XYZ-999",
-        "tipo_usuario": "visitante",
-        "planta": 1
-    }
+    payload_validacion = {"placa": "XYZ-999", "tipo_usuario": "visitante", "planta": 1}
 
     # Act
     response = client_de_diego.post(
         "/api/admin/ingresos/validar-cupo",
         json=payload_validacion,
-        headers=headers_admin
+        headers=headers_admin,
     )
 
     # Assert
