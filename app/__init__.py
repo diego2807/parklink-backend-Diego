@@ -144,7 +144,7 @@ def create_app(config_extra=None):
             jsonify(
                 {
                     "status": "online",
-                    "project": "ParkLink",
+                    "project": "ParkLink.Backend",
                     "websocket": "enabled",
                     "version": "1.0.0",
                 }

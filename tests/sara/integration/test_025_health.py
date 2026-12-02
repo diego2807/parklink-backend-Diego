@@ -14,4 +14,4 @@ def test_health_responde_200_con_datos_del_proyecto(client):
     # Assert
     assert respuesta.status_code == 200
     assert cuerpo["status"] == "online"
-    assert cuerpo["project"] == "ParkLink"
+    assert cuerpo["project"] == "ParkLink.Backend"
