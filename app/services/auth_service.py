@@ -1,7 +1,9 @@
 import re
+
 from flask import current_app
+
 from app.database.database import db
-from app.models.usuario import Usuario, RolEnum
+from app.models.usuario import RolEnum, Usuario
 
 
 class AuthService:
@@ -15,11 +17,11 @@ class AuthService:
     # ==========================================
     # VALIDACIONES
     # ==========================================
-    PATRON_CORREO = r'^[\w\.-]+@[\w\.-]+\.\w+$'
+    PATRON_CORREO = r"^[\w\.-]+@[\w\.-]+\.\w+$"
 
     @staticmethod
     def validar_formato_correo(correo):
-        return bool(re.match(AuthService.PATRON_CORREO, correo or ''))
+        return bool(re.match(AuthService.PATRON_CORREO, correo or ""))
 
     @staticmethod
     def validar_password(password):
@@ -39,10 +41,12 @@ class AuthService:
         - Coincide exactamente con un correo de administración -> ADMINISTRADOR
         - Cualquier otro caso -> USUARIO (rol estándar)
         """
-        correo_normalizado = (correo or '').strip().lower()
+        correo_normalizado = (correo or "").strip().lower()
 
-        dominio_vigilante = current_app.config.get('EMAIL_VIGILANTE_DOMINIO', '').lower()
-        correos_admin = current_app.config.get('EMAIL_ADMIN_EXACTOS', [])
+        dominio_vigilante = current_app.config.get(
+            "EMAIL_VIGILANTE_DOMINIO", ""
+        ).lower()
+        correos_admin = current_app.config.get("EMAIL_ADMIN_EXACTOS", [])
 
         if correo_normalizado in correos_admin:
             return RolEnum.ADMINISTRADOR
@@ -62,8 +66,8 @@ class AuthService:
         Retorna (usuario, error). Si error no es None, el registro falló
         y usuario será None.
         """
-        nombre_completo = (nombre_completo or '').strip()
-        correo = (correo or '').strip().lower()
+        nombre_completo = (nombre_completo or "").strip()
+        correo = (correo or "").strip().lower()
 
         if not nombre_completo or not correo or not password:
             return None, "Todos los campos son obligatorios."
@@ -79,7 +83,10 @@ class AuthService:
             return None, error_password
 
         if len(password.encode("utf-8")) > 72:
-            return None, "La contraseña supera la longitud máxima permitida de 72 bytes."
+            return (
+                None,
+                "La contraseña supera la longitud máxima permitida de 72 bytes.",
+            )
 
         if Usuario.query.filter_by(correo=correo).first():
             return None, "El correo ya se encuentra registrado."
@@ -113,7 +120,7 @@ class AuthService:
         Retorna (usuario, error). Por seguridad, el mensaje de error es
         genérico tanto si el usuario no existe como si la contraseña es incorrecta.
         """
-        correo = (correo or '').strip().lower()
+        correo = (correo or "").strip().lower()
 
         if not correo or not password:
             return None, "Correo y contraseña son requeridos."

@@ -60,7 +60,9 @@ def test_flujo_completo_operacion_vigilancia(cliente_con_bd):
     headers = {"Authorization": f"Bearer {login_resp.get_json()['token']}"}
 
     # Act 2: apertura del turno.
-    apertura_resp = cliente_con_bd.post("/api/vigilante/apertura-turno", headers=headers)
+    apertura_resp = cliente_con_bd.post(
+        "/api/vigilante/apertura-turno", headers=headers
+    )
     assert apertura_resp.status_code == 201, apertura_resp.get_json()
 
     # Act 3: registro de entrada del vehículo.
@@ -72,7 +74,9 @@ def test_flujo_completo_operacion_vigilancia(cliente_con_bd):
     assert entrada_resp.status_code == 201, entrada_resp.get_json()
 
     # Assert intermedio: el vehículo figura dentro del parqueadero.
-    activos_resp = cliente_con_bd.get("/api/vigilante/vehiculos-activos", headers=headers)
+    activos_resp = cliente_con_bd.get(
+        "/api/vigilante/vehiculos-activos", headers=headers
+    )
     assert activos_resp.status_code == 200
     assert "KHM321" in [vehiculo["placa"] for vehiculo in activos_resp.get_json()]
 

@@ -7,15 +7,11 @@ from unittest.mock import MagicMock, patch
 def test_registrar_acceso_exitoso_admin(app_context):
     """El administrador puede registrar la entrada de un vehículo."""
     # Arrange
-    datos_ingreso = {
-        "placa": "KLR-987",
-        "tipo_vehiculo": "carro",
-        "usuario_id": 5
-    }
+    datos_ingreso = {"placa": "KLR-987", "tipo_vehiculo": "carro", "usuario_id": 5}
 
-    with patch("app.models.acceso.Acceso") as mock_acceso_class, \
-         patch("app.database.database.db.session.add") as mock_add, \
-         patch("app.database.database.db.session.commit") as mock_commit:
+    with patch("app.models.acceso.Acceso") as mock_acceso_class, patch(
+        "app.database.database.db.session.add"
+    ) as mock_add, patch("app.database.database.db.session.commit") as mock_commit:
 
         mock_instancia = MagicMock()
         mock_instancia.placa = datos_ingreso["placa"]
@@ -28,7 +24,7 @@ def test_registrar_acceso_exitoso_admin(app_context):
             placa=datos_ingreso["placa"],
             tipo_vehiculo=datos_ingreso["tipo_vehiculo"],
             usuario_id=datos_ingreso["usuario_id"],
-            hora_ingreso=datetime.now()
+            hora_ingreso=datetime.now(),
         )
         mock_add(nuevo_acceso)
         mock_commit()
@@ -51,8 +47,7 @@ def test_registrar_salida_vehiculo_no_ingresado_falla(app_context):
 
         # Act
         acceso_activo = mock_query.filter_by(
-            placa=placa_invalida,
-            hora_salida=None
+            placa=placa_invalida, hora_salida=None
         ).first()
 
         # Assert

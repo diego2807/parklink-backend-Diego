@@ -9,7 +9,7 @@ def test_generar_alerta_mantenimiento_admin(app_context):
     datos_alerta = {
         "titulo": "Fallo en Sensor Sótano 1",
         "descripcion": "El sensor de presencia en la celda A-05 no responde.",
-        "nivel": "ALTO"
+        "nivel": "ALTO",
     }
 
     with patch("app.models.Alerta") as mock_alerta_class:
@@ -23,7 +23,7 @@ def test_generar_alerta_mantenimiento_admin(app_context):
         alerta_creada = mock_alerta_class(
             titulo=datos_alerta["titulo"],
             descripcion=datos_alerta["descripcion"],
-            nivel=datos_alerta["nivel"]
+            nivel=datos_alerta["nivel"],
         )
 
         # Assert
@@ -40,8 +40,9 @@ def test_resolver_alerta_pendiente_exito(app_context):
     mock_alerta.id = alerta_id
     mock_alerta.resuelto = False
 
-    with patch("app.models.Alerta.query") as mock_query, \
-         patch("app.database.database.db.session.commit") as mock_commit:
+    with patch("app.models.Alerta.query") as mock_query, patch(
+        "app.database.database.db.session.commit"
+    ) as mock_commit:
 
         mock_query.get.return_value = mock_alerta
 

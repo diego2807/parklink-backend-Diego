@@ -16,7 +16,7 @@ def test_apertura_turno_crea_turno_activo_y_registra_log(app_con_contexto_de_pru
     vigilante = Usuario(
         nombre_completo="Pedro Vigilante",
         correo="pedro.vigilante@empresa.com",
-        password_hash="hash_de_prueba_123"
+        password_hash="hash_de_prueba_123",
     )
     db.session.add(vigilante)
     db.session.commit()
@@ -45,16 +45,15 @@ def test_apertura_turno_crea_turno_activo_y_registra_log(app_con_contexto_de_pru
     assert turno.fecha_apertura >= momento_antes
 
     # D. Se disparó un log informativo asociado a la apertura del turno
-    log = LogAuditoria.query.filter_by(
-        usuario_id=vigilante.id,
-        modulo="Turnos"
-    ).first()
+    log = LogAuditoria.query.filter_by(usuario_id=vigilante.id, modulo="Turnos").first()
     assert log is not None
     assert log.nivel == "informativo"
     assert log.descripcion == "Se abrió un turno"
 
 
-def test_apertura_turno_rechaza_si_ya_existe_un_turno_activo(app_con_contexto_de_prueba):
+def test_apertura_turno_rechaza_si_ya_existe_un_turno_activo(
+    app_con_contexto_de_prueba,
+):
 
     # ==========================================
     # 1. ARRANGE (Preparar el escenario)
@@ -63,16 +62,12 @@ def test_apertura_turno_rechaza_si_ya_existe_un_turno_activo(app_con_contexto_de
     vigilante = Usuario(
         nombre_completo="Pedro Vigilante",
         correo="pedro.vigilante@empresa.com",
-        password_hash="hash_de_prueba_123"
+        password_hash="hash_de_prueba_123",
     )
     db.session.add(vigilante)
     db.session.commit()
 
-    turno_activo = Turno(
-        usuario_id=vigilante.id,
-        jornada="Mañana",
-        estado="Activo"
-    )
+    turno_activo = Turno(usuario_id=vigilante.id, jornada="Mañana", estado="Activo")
     db.session.add(turno_activo)
     db.session.commit()
 
@@ -88,16 +83,11 @@ def test_apertura_turno_rechaza_si_ya_existe_un_turno_activo(app_con_contexto_de
     assert respuesta == "Ya existe un turno activo"
 
     # B. No se creó un turno adicional para el vigilante
-    turnos_del_usuario = Turno.query.filter_by(
-        usuario_id=vigilante.id
-    ).all()
+    turnos_del_usuario = Turno.query.filter_by(usuario_id=vigilante.id).all()
     assert len(turnos_del_usuario) == 1
     assert turnos_del_usuario[0].id == turno_activo.id
     assert turnos_del_usuario[0].estado == "Activo"
 
     # C. No se registró un log de apertura porque la operación fue rechazada
-    logs = LogAuditoria.query.filter_by(
-        usuario_id=vigilante.id,
-        modulo="Turnos"
-    ).all()
+    logs = LogAuditoria.query.filter_by(usuario_id=vigilante.id, modulo="Turnos").all()
     assert len(logs) == 0

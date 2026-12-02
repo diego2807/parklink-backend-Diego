@@ -2,8 +2,9 @@ from app.database.database import db
 from app.models.usuario import Usuario
 from app.models.vehiculo import Vehiculo
 
+
 def test_relacion_bidireccional_vehiculo_usuario(app_con_contexto_de_prueba):
-    
+
     # ==========================================
     # 1. ARRANGE (Preparar / Crear los datos de prueba)
     # ==========================================
@@ -11,17 +12,17 @@ def test_relacion_bidireccional_vehiculo_usuario(app_con_contexto_de_prueba):
     nuevo_usuario = Usuario(
         nombre_completo="Carlos Gómez",
         correo="carlos@empresa.com",
-        password_hash="hash_de_prueba_123"
+        password_hash="hash_de_prueba_123",
     )
     db.session.add(nuevo_usuario)
-    db.session.commit() # Se guarda para que tenga un ID asignado (ej. ID: 1)
+    db.session.commit()  # Se guarda para que tenga un ID asignado (ej. ID: 1)
 
     # Creamos un vehículo y lo asociamos usando el ID del usuario
     nuevo_vehiculo = Vehiculo(
         placa="XYZ-999",
         usuario_id=nuevo_usuario.id,
         tipo_vehiculo="Automóvil",
-        area="Sistemas"
+        area="Sistemas",
     )
     db.session.add(nuevo_vehiculo)
     db.session.commit()
@@ -29,7 +30,7 @@ def test_relacion_bidireccional_vehiculo_usuario(app_con_contexto_de_prueba):
     # ==========================================
     # 2. ACT (Acción / Navegar por las relaciones)
     # ==========================================
-    # No necesitamos ejecutar una función compleja, 
+    # No necesitamos ejecutar una función compleja,
     # solo consultamos los objetos de la base de datos para probar la conexión
     vehiculo_consultado = Vehiculo.query.filter_by(placa="XYZ-999").first()
     usuario_consultado = Usuario.query.filter_by(correo="carlos@empresa.com").first()

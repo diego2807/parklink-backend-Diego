@@ -16,7 +16,7 @@ def test_modelo_vehiculo_exige_propietario_existente(app_context, test_database)
         marca="Toyota",
         tipo_vehiculo="carro",
         area="Funcionario",
-        usuario_id=usuario_id_inexistente
+        usuario_id=usuario_id_inexistente,
     )
 
     # Act / Assert

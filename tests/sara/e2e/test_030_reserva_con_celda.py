@@ -34,7 +34,9 @@ def test_reserva_con_celda_la_guarda_y_la_marca_como_reservada(cliente_con_bd):
         tipo_vehiculo="Automóvil",
         area="Funcionario",
     )
-    celda_elegida = Celda(codigo_celda="A-02", tipo_celda="administrativas", ocupada=False)
+    celda_elegida = Celda(
+        codigo_celda="A-02", tipo_celda="administrativas", ocupada=False
+    )
     db.session.add_all([vehiculo, celda_elegida])
     db.session.commit()
 
@@ -53,7 +55,9 @@ def test_reserva_con_celda_la_guarda_y_la_marca_como_reservada(cliente_con_bd):
     }
 
     # Act
-    respuesta = cliente_con_bd.post("/api/usuario/reservas", json=datos, headers=cabeceras)
+    respuesta = cliente_con_bd.post(
+        "/api/usuario/reservas", json=datos, headers=cabeceras
+    )
     reserva = Reserva.query.filter_by(usuario_id=usuario.id).first()
 
     # Assert

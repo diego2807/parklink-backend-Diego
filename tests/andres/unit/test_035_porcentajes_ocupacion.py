@@ -69,9 +69,7 @@ def test_kpis_ocupacion_usa_porcentajes_cero_si_capacidad_configurada_es_cero(
     with app.app_context():
         token = create_access_token(identity="1")
 
-    with patch(
-        "app.routes.admin.Configuracion.query"
-    ) as mock_config_query, patch(
+    with patch("app.routes.admin.Configuracion.query") as mock_config_query, patch(
         "app.routes.admin.Celda.query"
     ) as mock_celda_query:
 

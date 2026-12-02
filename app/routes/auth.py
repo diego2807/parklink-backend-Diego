@@ -6,17 +6,20 @@ Prefijo registrado: /api/auth
 """
 
 from flask import Blueprint, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import get_jwt_identity, jwt_required
+
 from app.controllers.auth_controller import AuthController
 from app.models.usuario import Usuario
 
 auth_bp = Blueprint("auth", __name__)
+
 
 # ── Login ─────────────────────────────────────────────────────────────────────
 @auth_bp.route("/login", methods=["POST"])
 def login():
     """Autentica al usuario y devuelve un token JWT."""
     return AuthController.login()
+
 
 # ── Perfil (ruta protegida) ───────────────────────────────────────────────────
 @auth_bp.route("/perfil", methods=["GET"])

@@ -12,3 +12,7 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+coverage.xml
+*-results.xml
+coverage.xml
+*-results.xml

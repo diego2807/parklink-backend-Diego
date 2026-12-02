@@ -6,12 +6,12 @@ from app.models.usuario import RolEnum, Usuario
 from app.models.vehiculo import Vehiculo
 
 
-def test_salida_vigilante_error_de_negocio_devuelve_400(client_de_diego, headers_vigilante, test_database):
+def test_salida_vigilante_error_de_negocio_devuelve_400(
+    client_de_diego, headers_vigilante, test_database
+):
     """No se puede registrar la salida de un vehículo sin ingreso previo."""
     # Arrange
-    payload_salida = {
-        "placa": "ABC123"
-    }
+    payload_salida = {"placa": "ABC123"}
 
     usuario = Usuario(
         id=1,
@@ -19,26 +19,26 @@ def test_salida_vigilante_error_de_negocio_devuelve_400(client_de_diego, headers
         correo="vigilante@parklink.com",
         password_hash="hash-de-prueba",
         rol=RolEnum.VIGILANTE,
-        activo=True
+        activo=True,
     )
     db.session.add(usuario)
     db.session.flush()
-    db.session.add_all([
-        Vehiculo(
-            placa="ABC123",
-            usuario_id=usuario.id,
-            tipo_vehiculo="carro",
-            area="Funcionario"
-        ),
-        Turno(usuario_id=usuario.id, estado="Activo")
-    ])
+    db.session.add_all(
+        [
+            Vehiculo(
+                placa="ABC123",
+                usuario_id=usuario.id,
+                tipo_vehiculo="carro",
+                area="Funcionario",
+            ),
+            Turno(usuario_id=usuario.id, estado="Activo"),
+        ]
+    )
     db.session.commit()
 
     # Act
     response = client_de_diego.post(
-        "/api/vigilante/salida",
-        json=payload_salida,
-        headers=headers_vigilante
+        "/api/vigilante/salida", json=payload_salida, headers=headers_vigilante
     )
 
     # Assert

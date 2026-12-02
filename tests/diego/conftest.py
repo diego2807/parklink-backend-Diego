@@ -14,11 +14,11 @@ fixtures extra que usan las pruebas de Diego:
 4. Mocks de entidades del módulo Administrador (celdas).
 """
 
-import pytest
-from sqlalchemy import event
 from unittest.mock import MagicMock
 
+import pytest
 from flask_jwt_extended import create_access_token
+from sqlalchemy import event
 
 from app import create_app
 from app.database.database import db as _db
@@ -33,14 +33,16 @@ def _construir_app_de_prueba():
     init_app_original = app_module.socketio.init_app
     app_module.socketio.init_app = lambda *args, **kwargs: None
     try:
-        return create_app({
-            "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-            "SQLALCHEMY_ENGINE_OPTIONS": {},
-            "SECRET_KEY": "test-secret-key",
-            "JWT_SECRET_KEY": "clave_secreta_para_testing_parklink",
-            "WTF_CSRF_ENABLED": False,
-        })
+        return create_app(
+            {
+                "TESTING": True,
+                "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+                "SQLALCHEMY_ENGINE_OPTIONS": {},
+                "SECRET_KEY": "test-secret-key",
+                "JWT_SECRET_KEY": "clave_secreta_para_testing_parklink",
+                "WTF_CSRF_ENABLED": False,
+            }
+        )
     finally:
         app_module.socketio.init_app = init_app_original
 
@@ -55,6 +57,7 @@ def app():
 
     with _app.app_context():
         if _db.engine.dialect.name == "sqlite":
+
             @event.listens_for(_db.engine, "connect")
             def enable_sqlite_foreign_keys(connection, _):
                 cursor = connection.cursor()
@@ -137,7 +140,7 @@ def headers_admin_legacy(token_admin):
     """
     return {
         "Authorization": f"Bearer {token_admin}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
 
 
@@ -222,7 +225,7 @@ def token_vigilante(app):
 def headers_admin(token_admin):
     return {
         "Authorization": f"Bearer {token_admin}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
 
 
@@ -230,7 +233,7 @@ def headers_admin(token_admin):
 def headers_usuario(token_usuario):
     return {
         "Authorization": f"Bearer {token_usuario}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
 
 
@@ -238,5 +241,5 @@ def headers_usuario(token_usuario):
 def headers_vigilante(token_vigilante):
     return {
         "Authorization": f"Bearer {token_vigilante}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }

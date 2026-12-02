@@ -4,13 +4,16 @@ ParkLink - Controlador de rutas para la gestión y auditoría de alertas del sis
 Blueprint: alertas_bp
 """
 
-from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import get_jwt_identity, jwt_required
+
 from app.database.database import db
-from app.models.alertas import Alerta  # 💡 Importación correcta de la clase Alerta en singular
-from datetime import datetime, timezone
+from app.models.alertas import (
+    Alerta,  # 💡 Importación correcta de la clase Alerta en singular
+)
 
 alertas_bp = Blueprint("alertas", __name__)
+
 
 # ── 1. OBTENER TODAS LAS ALERTAS (GET) ──────────────────────────────────────
 @alertas_bp.route("/alertas", methods=["GET"])
@@ -22,23 +25,32 @@ def obtener_alertas():
     try:
         datos_token = get_jwt_identity()
         if not datos_token:
-            return jsonify({"error": "No se pudo validar la identidad corporativa."}), 401
+            return (
+                jsonify({"error": "No se pudo validar la identidad corporativa."}),
+                401,
+            )
 
         # Traer todas las alertas de la más reciente a la más vieja
         registros = Alerta.query.order_by(Alerta.fecha_publicacion.desc()).all()
-        
+
         resultado = []
         for a in registros:
             # Formatear la fecha a un string limpio para React
-            fecha_str = a.fecha_publicacion.strftime("%Y-%m-%d %H:%M:%S") if a.fecha_publicacion else "Sin fecha"
-            
-            resultado.append({
-                "id": a.id,
-                "titulo": a.titulo,
-                "severidad": a.severidad.lower().strip(),  # Aseguramos minúsculas para los filtros en React
-                "contenido": a.contenido,
-                "fecha_publicacion": fecha_str
-            })
+            fecha_str = (
+                a.fecha_publicacion.strftime("%Y-%m-%d %H:%M:%S")
+                if a.fecha_publicacion
+                else "Sin fecha"
+            )
+
+            resultado.append(
+                {
+                    "id": a.id,
+                    "titulo": a.titulo,
+                    "severidad": a.severidad.lower().strip(),  # Aseguramos minúsculas para los filtros en React
+                    "contenido": a.contenido,
+                    "fecha_publicacion": fecha_str,
+                }
+            )
 
         return jsonify(resultado), 200
 
@@ -57,30 +69,41 @@ def publicar_alerta():
     try:
         datos_token = get_jwt_identity()
         if not datos_token:
-            return jsonify({"error": "No se pudo validar la identidad corporativa."}), 401
+            return (
+                jsonify({"error": "No se pudo validar la identidad corporativa."}),
+                401,
+            )
 
         data = request.get_json(silent=True) or {}
-        titulo = data.get('titulo')
-        severidad = data.get('severidad', 'informativo')
-        contenido = data.get('contenido')
+        titulo = data.get("titulo")
+        severidad = data.get("severidad", "informativo")
+        contenido = data.get("contenido")
 
         # Validaciones de campos obligatorios
         if not titulo or not contenido:
-            return jsonify({"error": "El título y el contenido son campos obligatorios."}), 400
+            return (
+                jsonify({"error": "El título y el contenido son campos obligatorios."}),
+                400,
+            )
 
         # Crear la instancia mapeada usando tu modelo de SQLAlchemy
         nueva_novedad = Alerta(
             titulo=titulo.strip(),
             severidad=severidad.strip().lower(),
-            contenido=contenido.strip()
+            contenido=contenido.strip(),
         )
 
         db.session.add(nueva_novedad)
         db.session.commit()
 
-        return jsonify({
-            "message": f"Comunicado '{titulo.strip()}' publicado y propagado con éxito."
-        }), 201
+        return (
+            jsonify(
+                {
+                    "message": f"Comunicado '{titulo.strip()}' publicado y propagado con éxito."
+                }
+            ),
+            201,
+        )
 
     except Exception as e:
         db.session.rollback()
@@ -98,17 +121,30 @@ def eliminar_alerta(alerta_id):
     try:
         datos_token = get_jwt_identity()
         if not datos_token:
-            return jsonify({"error": "No se pudo validar la identidad corporativa."}), 401
+            return (
+                jsonify({"error": "No se pudo validar la identidad corporativa."}),
+                401,
+            )
 
         alerta = Alerta.query.get(alerta_id)
         if not alerta:
-            return jsonify({"error": "La alerta especificada no existe en el sistema."}), 404
+            return (
+                jsonify({"error": "La alerta especificada no existe en el sistema."}),
+                404,
+            )
 
         # Eliminar físicamente el registro de la bitácora
         db.session.delete(alerta)
         db.session.commit()
 
-        return jsonify({"message": "La alerta ha sido descartada del panel de control con éxito."}), 200
+        return (
+            jsonify(
+                {
+                    "message": "La alerta ha sido descartada del panel de control con éxito."
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         db.session.rollback()

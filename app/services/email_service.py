@@ -1,19 +1,21 @@
 # app/services/email_service.py
-from flask_mailman import EmailMessage
 from flask import current_app
+from flask_mailman import EmailMessage
+
 
 class EmailService:
     """
     Servicio encargado de la construcción y despacho de correos corporativos
     en el ecosistema ParkLink.
     """
+
     @staticmethod
     def enviar_correo_bienvenida(correo_destino, nombre_usuario, contrasena_plana):
         """
         Construye y envía el correo electrónico con las credenciales de acceso.
         """
         asunto = "🚗 ¡Bienvenido a ParkLink! - Credenciales de Acceso"
-        
+
         # Cuerpo estructurado de manera profesional, claro y directo
         cuerpo = (
             f"Hola, {nombre_usuario}.\n\n"
@@ -33,8 +35,8 @@ class EmailService:
             msg = EmailMessage(
                 subject=asunto,
                 body=cuerpo,
-                from_email=current_app.config.get('MAIL_USERNAME'),
-                to=[correo_destino]
+                from_email=current_app.config.get("MAIL_USERNAME"),
+                to=[correo_destino],
             )
             msg.send()
             print(f"📧 Correo de bienvenida enviado con éxito a: {correo_destino}")

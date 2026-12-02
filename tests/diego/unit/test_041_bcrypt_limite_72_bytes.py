@@ -5,14 +5,16 @@ from unittest.mock import patch
 from app.services.auth_service import AuthService
 
 
-def test_registrar_usuario_con_clave_de_mas_de_72_bytes_devuelve_error_controlado(app_context):
+def test_registrar_usuario_con_clave_de_mas_de_72_bytes_devuelve_error_controlado(
+    app_context,
+):
     """Bcrypt corta a 72 bytes: el servicio debe validarlo antes de consultar usuarios."""
     # Arrange
     password_extensa = "a" * 100
     datos_registro = {
         "nombre": "Ana Pérez",
         "correo": "ana@empresa.com",
-        "password": password_extensa
+        "password": password_extensa,
     }
 
     with patch("app.models.usuario.Usuario.query") as mock_query:
@@ -22,7 +24,7 @@ def test_registrar_usuario_con_clave_de_mas_de_72_bytes_devuelve_error_controlad
         usuario, mensaje_error = AuthService.registrar_usuario(
             datos_registro["nombre"],
             datos_registro["correo"],
-            datos_registro["password"]
+            datos_registro["password"],
         )
 
         # Assert

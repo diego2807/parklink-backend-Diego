@@ -1,11 +1,11 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
+from flask_mailman import Mail
 from flask_migrate import Migrate
 from flask_socketio import SocketIO
-from flask_mailman import Mail
 
 from app.config.settings import Config
-from app.database.database import db, bcrypt, jwt
+from app.database.database import bcrypt, db, jwt
 from app.models.novedad import Novedad
 from app.models.reserva import Reserva
 
@@ -68,39 +68,51 @@ def create_app(config_extra=None):
     # ── 4. Manejadores de errores JWT ─────────────────────────────────────────
     @jwt.expired_token_loader
     def expired_token_callback(jwt_header, jwt_payload):
-        return jsonify({
-            "mensaje": "El token ha expirado. Inicia sesión nuevamente.",
-            "error": "token_expired"
-        }), 401
+        return (
+            jsonify(
+                {
+                    "mensaje": "El token ha expirado. Inicia sesión nuevamente.",
+                    "error": "token_expired",
+                }
+            ),
+            401,
+        )
 
     @jwt.invalid_token_loader
     def invalid_token_callback(error):
-        return jsonify({
-            "mensaje": "Token inválido o corrupto.",
-            "error": "invalid_token"
-        }), 401
+        return (
+            jsonify(
+                {"mensaje": "Token inválido o corrupto.", "error": "invalid_token"}
+            ),
+            401,
+        )
 
     @jwt.unauthorized_loader
     def missing_token_callback(error):
-        return jsonify({
-            "mensaje": "Se requiere autenticación. No se encontró un token de acceso.",
-            "error": "authorization_required"
-        }), 401
+        return (
+            jsonify(
+                {
+                    "mensaje": "Se requiere autenticación. No se encontró un token de acceso.",
+                    "error": "authorization_required",
+                }
+            ),
+            401,
+        )
 
     # ── 5. Registro de Blueprints ─────────────────────────────────────────────
     # Se importan aquí dentro para prevenir referencias circulares en Python.
-    from app.routes.auth import auth_bp
-    from app.routes.admin import admin_bp
     from app.routes.accesos import accesos_bp
-    from app.routes.celdas import celdas_bp
+    from app.routes.admin import admin_bp
     from app.routes.alertas import alertas_bp
+    from app.routes.auth import auth_bp
+    from app.routes.celdas import celdas_bp
+    from app.routes.configuraciones import config_bp
     from app.routes.kpis import kpis_bp
     from app.routes.logs import logs_bp
-    from app.routes.configuraciones import config_bp
-    from app.routes.tendencias import tendencias_bp
-    from app.routes.vigilante import vigilante_bp
-    from app.routes.usuario import usuario_bp
     from app.routes.reportes import reportes_bp
+    from app.routes.tendencias import tendencias_bp
+    from app.routes.usuario import usuario_bp
+    from app.routes.vigilante import vigilante_bp
 
     # Registro limpio y obligatorio de los controladores de ParkLink
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -128,11 +140,16 @@ def create_app(config_extra=None):
     # ── 7. Ruta de salud ──────────────────────────────────────────────────────
     @app.route("/health", methods=["GET"])
     def health_check():
-        return jsonify({
-            "status": "online",
-            "project": "ParkLink",
-            "websocket": "enabled",
-            "version": "1.0.0"
-        }), 200
+        return (
+            jsonify(
+                {
+                    "status": "online",
+                    "project": "ParkLink",
+                    "websocket": "enabled",
+                    "version": "1.0.0",
+                }
+            ),
+            200,
+        )
 
     return app

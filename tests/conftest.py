@@ -82,13 +82,15 @@ def app_con_contexto_de_prueba():
     init_app_original = app_module.socketio.init_app
     app_module.socketio.init_app = lambda *args, **kwargs: None
     try:
-        aplicacion = app_module.create_app({
-            "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URI,
-            "SQLALCHEMY_ENGINE_OPTIONS": {},
-            "SECRET_KEY": "test-secret-key",
-            "JWT_SECRET_KEY": "test-jwt-secret-key",
-        })
+        aplicacion = app_module.create_app(
+            {
+                "TESTING": True,
+                "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URI,
+                "SQLALCHEMY_ENGINE_OPTIONS": {},
+                "SECRET_KEY": "test-secret-key",
+                "JWT_SECRET_KEY": "test-jwt-secret-key",
+            }
+        )
     finally:
         app_module.socketio.init_app = init_app_original
 
