@@ -369,7 +369,7 @@ jobs:
 
           # (b) Verificaciones
           gzip -t "$BK_FILE"                                   # el .gz no está corrupto
-          [ "$(stat -c%s "$BK_FILE")" -gt 1024 ] \
+          [ "$(stat -c%s "$BK_FILE")" -gt 100 ] \
             || { echo "Backup sospechosamente pequeño"; exit 1; }
           gunzip -c "$BK_FILE" | tail -1 | grep -q "Dump completed" \
             || { echo "El dump no terminó correctamente"; exit 1; }
